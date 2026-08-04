@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report — Cherry St Capital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Saira+Semi+Condensed:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="wrap">
+    <a href="index.html" class="logo">Cherry St Capital</a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="coverage.html">Coverage</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="page-header">
+    <p class="eyebrow" id="report-eyebrow">Report</p>
+    <h2 id="report-title">Loading…</h2>
+  </div>
+  <div id="report-body" style="padding-bottom: 64px; color: var(--ink-soft); font-style: italic;">
+    Report template placeholder — this will render the full Cherry St Capital note layout once report data is wired in.
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">Cherry St Capital — for informational purposes only, not investment advice.</div>
+</footer>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const ticker = params.get('ticker');
+if (ticker) {
+  document.getElementById('report-title').textContent = ticker.toUpperCase();
+  document.getElementById('report-eyebrow').textContent = 'Report — ' + ticker.toUpperCase();
+} else {
+  document.getElementById('report-title').textContent = 'No ticker specified';
+}
+</script>
+
+</body>
+</html>
