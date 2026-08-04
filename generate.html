@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generate — Cherry St Capital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Saira+Semi+Condensed:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .gen-panel { max-width: 640px; margin: 0 auto 64px; }
+  .gen-note { font-family: var(--sans); font-size: 12px; color: var(--ink-soft); margin: 0 0 24px; }
+  .gen-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .gen-form input {
+    font-family: var(--serif); font-size: 14px; padding: 10px 12px;
+    border: 1px solid var(--rule); border-radius: 4px; background: #fff; color: var(--ink);
+  }
+  .gen-form input#ticker { width: 140px; text-transform: uppercase; }
+  .gen-form input#apiKey { flex: 1; min-width: 220px; }
+  .gen-form button {
+    font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: 0.03em;
+    text-transform: uppercase; padding: 10px 20px; border: none; border-radius: 4px;
+    background: var(--accent); color: #fff; cursor: pointer;
+  }
+  .gen-form button:hover { background: var(--accent-soft); }
+  .gen-form button:disabled { opacity: 0.5; cursor: default; }
+  .key-hint { font-family: var(--sans); font-size: 11px; color: var(--ink-soft); margin: 0 0 32px; }
+  .key-hint a { color: var(--accent); }
+
+  .gen-error {
+    display: none; font-family: var(--sans); font-size: 13px; color: var(--accent);
+    background: #f6e9e5; border: 1px solid var(--accent); border-radius: 4px; padding: 12px 14px; margin-bottom: 24px;
+  }
+
+  .gen-result { display: none; }
+  .gen-header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 4px; }
+  .gen-header .name { font-family: var(--serif); font-size: 22px; font-weight: 600; color: var(--ink); }
+  .gen-header .price { font-family: var(--sans); font-size: 22px; font-weight: 600; color: var(--accent); }
+  .gen-sub { font-family: var(--sans); font-size: 12px; color: var(--ink-soft); margin: 0 0 24px; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-bottom: 28px; }
+  .metric-cell { background: #fff; padding: 14px 16px; }
+  .metric-cell .label { font-family: var(--sans); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); margin: 0 0 4px; }
+  .metric-cell .value { font-family: var(--serif); font-size: 18px; font-weight: 600; color: var(--ink); }
+</style>
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="wrap">
+    <a href="index.html" class="logo">Cherry St Capital</a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="coverage.html">Coverage</a>
+      <a href="generate.html" class="active">Generate</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="page-header">
+    <p class="eyebrow">Research generator</p>
+    <h2>Pull live fundamentals</h2>
+  </div>
+
+  <div class="gen-panel">
+    <p class="gen-note">Enter any ticker and your own free Twelvedata API key to pull live price and valuation data. Nothing you enter here is sent anywhere but Twelvedata, and it's never saved.</p>
+
+    <form class="gen-form" id="genForm">
+      <input id="ticker" type="text" placeholder="Ticker, e.g. AAPL" autocomplete="off" required>
+      <input id="apiKey" type="password" placeholder="Twelvedata API key" autocomplete="off" required>
+      <button id="loadBtn" type="submit">Load</button>
+    </form>
+    <p class="key-hint">Don't have a key? <a href="https://twelvedata.com" target="_blank" rel="noopener">Get a free one at twelvedata.com</a> — takes about a minute, no card required.</p>
+
+    <div class="gen-error" id="genError"></div>
+
+    <div class="gen-result" id="genResult">
+      <div class="gen-header">
+        <span class="name" id="rName">—</span>
+        <span class="price" id="rPrice">—</span>
+      </div>
+      <p class="gen-sub" id="rSub">—</p>
+
+      <div class="metric-grid">
+        <div class="metric-cell"><p class="label">P/E (TTM)</p><p class="value" id="mPe">—</p></div>
+        <div class="metric-cell"><p class="label">Forward P/E</p><p class="value" id="mFpe">—</p></div>
+        <div class="metric-cell"><p class="label">PEG</p><p class="value" id="mPeg">—</p></div>
+        <div class="metric-cell"><p class="label">P/S (TTM)</p><p class="value" id="mPs">—</p></div>
+        <div class="metric-cell"><p class="label">P/B</p><p class="value" id="mPb">—</p></div>
+        <div class="metric-cell"><p class="label">EV/EBITDA</p><p class="value" id="mEv">—</p></div>
+        <div class="metric-cell"><p class="label">EPS (TTM)</p><p class="value" id="mEps">—</p></div>
+        <div class="metric-cell"><p class="label">Beta</p><p class="value" id="mBeta">—</p></div>
+        <div class="metric-cell"><p class="label">52-week range</p><p class="value" id="m52w">—</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">Cherry St Capital — for informational purposes only, not investment advice.</div>
+</footer>
+
+<script>
+function fmt(v, opts) {
+  if (v === null || v === undefined || v === '') return 'N/A';
+  const n = Number(v);
+  if (isNaN(n)) return 'N/A';
+  if (opts === 'x') return n.toFixed(2) + 'x';
+  if (opts === '$') return '$' + n.toFixed(2);
+  return n.toFixed(2);
+}
+
+document.getElementById('genForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const ticker = document.getElementById('ticker').value.trim().toUpperCase();
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const btn = document.getElementById('loadBtn');
+  const errBox = document.getElementById('genError');
+  const result = document.getElementById('genResult');
+
+  errBox.style.display = 'none';
+  result.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Loading…';
+
+  try {
+    const [quoteRes, statsRes] = await Promise.all([
+      fetch(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(apiKey)}`),
+      fetch(`https://api.twelvedata.com/statistics?symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(apiKey)}`)
+    ]);
+    const quote = await quoteRes.json();
+    const statsData = await statsRes.json();
+
+    if (quote.status === 'error') throw new Error(quote.message || 'Could not load quote data.');
+
+    const stats = statsData.statistics || {};
+    const vm = stats.valuations_metrics || {};
+    const fin = stats.financials || {};
+    const sps = stats.stock_price_summary || {};
+    const inc = fin.income_statement || {};
+
+    document.getElementById('rName').textContent = quote.name || ticker;
+    document.getElementById('rPrice').textContent = fmt(quote.close, '$');
+    document.getElementById('rSub').textContent = `${quote.exchange || ''} · ${quote.currency || ''} · as of ${quote.datetime || 'latest close'}`;
+
+    document.getElementById('mPe').textContent = fmt(vm.trailing_pe, 'x');
+    document.getElementById('mFpe').textContent = fmt(vm.forward_pe, 'x');
+    document.getElementById('mPeg').textContent = fmt(vm.peg_ratio);
+    document.getElementById('mPs').textContent = fmt(vm.price_to_sales_ttm, 'x');
+    document.getElementById('mPb').textContent = fmt(vm.price_to_book_mrq, 'x');
+    document.getElementById('mEv').textContent = fmt(vm.enterprise_to_ebitda, 'x');
+    document.getElementById('mEps').textContent = fmt(inc.diluted_eps_ttm, '$');
+    document.getElementById('mBeta').textContent = fmt(sps.beta);
+
+    const lo = sps.fifty_two_week_low, hi = sps.fifty_two_week_high;
+    document.getElementById('m52w').textContent = (lo && hi) ? `$${Number(lo).toFixed(2)} – $${Number(hi).toFixed(2)}` : 'N/A';
+
+    result.style.display = 'block';
+  } catch (err) {
+    errBox.textContent = err.message || 'Something went wrong loading that ticker. Check the symbol and your API key, then try again.';
+    errBox.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Load';
+  }
+});
+</script>
+
+</body>
+</html>
