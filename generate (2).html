@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generate — Cherry St Capital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Saira+Semi+Condensed:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  :root {
+    --cheap: #2f6b3f; --cheap-bg: #eaf1ea;
+    --fair: #9a6a10; --fair-bg: #f7efdf;
+    --rich: #9c2b2b; --rich-bg: #f6e9e5;
+  }
+
+  .gen-intro { max-width: 620px; }
+  .gen-intro p.lede { font-size: 15px; line-height: 1.65; color: var(--ink-soft); margin: 0 0 36px; }
+
+  .gen-panel { max-width: 720px; margin: 0 auto 72px; }
+
+  /* Entry slip */
+  .entry-slip { border: 1px solid var(--rule); border-top: 3px solid var(--accent); background: #fff; padding: 24px 28px 20px; margin-bottom: 10px; }
+  .entry-slip .slip-label { font-family: var(--sans); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin: 0 0 18px; }
+  .gen-form { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .gen-form input {
+    font-family: var(--serif); font-size: 16px; padding: 4px 2px 8px;
+    border: none; border-bottom: 1px solid var(--rule); background: transparent; color: var(--ink);
+    outline: none; transition: border-color 0.15s;
+  }
+  .gen-form input:focus { border-bottom: 1px solid var(--accent); }
+  .gen-form input#ticker { width: 130px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .gen-form input#apiKey { width: 260px; }
+  .field.grow { flex: 1; }
+  .gen-form button {
+    font-family: var(--sans); font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 11px 26px; border: none; border-radius: 2px;
+    background: var(--accent); color: #fff; cursor: pointer; transition: background 0.15s;
+    height: 38px;
+  }
+  .gen-form button:hover { background: var(--accent-soft); }
+  .gen-form button:disabled { opacity: 0.5; cursor: default; }
+  .key-hint { font-family: var(--sans); font-size: 11px; color: var(--ink-soft); margin: 32px 0 32px 2px; }
+  .key-hint a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+
+  .gen-error {
+    display: none; font-family: var(--sans); font-size: 13px; color: var(--rich);
+    background: var(--rich-bg); border-left: 3px solid var(--rich); padding: 12px 16px; margin-bottom: 24px;
+  }
+
+  /* Result note */
+  .gen-result { display: none; border: 1px solid var(--rule); background: #fff; }
+  .note-top { display: flex; justify-content: space-between; align-items: center; background: var(--ink); padding: 7px 20px; }
+  .note-top .tag { font-family: var(--sans); font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper); }
+  .note-top .ts { font-family: var(--sans); font-size: 10.5px; color: #c9c6bd; }
+
+  .gen-header { display: flex; justify-content: space-between; align-items: center; padding: 22px 28px 16px; border-bottom: 1px solid var(--rule); }
+  .gen-header .id-block .name { font-family: var(--serif); font-size: 24px; font-weight: 600; color: var(--ink); display: block; }
+  .gen-header .id-block .sub { font-family: var(--sans); font-size: 11.5px; color: var(--ink-soft); }
+  .gen-header .price-block { text-align: right; }
+  .gen-header .price-block .price { font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--ink); display: block; }
+
+  .valuation-stamp {
+    display: inline-block; font-family: var(--sans); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 2px;
+    border: 1.5px solid currentColor; margin-top: 6px;
+  }
+  .stamp-cheap { color: var(--cheap); background: var(--cheap-bg); }
+  .stamp-fair { color: var(--fair); background: var(--fair-bg); }
+  .stamp-rich { color: var(--rich); background: var(--rich-bg); }
+
+  .ledger { width: 100%; border-collapse: collapse; }
+  .ledger tr { border-bottom: 1px solid var(--rule-soft); }
+  .ledger tr:last-child { border-bottom: none; }
+  .ledger tr:nth-child(even) { background: #fbf9f4; }
+  .ledger td { padding: 11px 28px; }
+  .ledger td.lbl { font-family: var(--sans); font-size: 12px; color: var(--ink-soft); width: 55%; }
+  .ledger td.val { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--ink); text-align: right; }
+  .ledger td.val.flag-cheap { color: var(--cheap); }
+  .ledger td.val.flag-fair { color: var(--fair); }
+  .ledger td.val.flag-rich { color: var(--rich); }
+
+  .flag-cheap { color: var(--cheap); }
+  .flag-fair { color: var(--fair); }
+  .flag-rich { color: var(--rich); }
+
+  /* Model panel */
+  .model-panel { display: none; margin-top: 10px; }
+  .model-panel .entry-slip { margin-bottom: 10px; }
+  .seg-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+  .seg-table th { font-family: var(--sans); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--ink); }
+  .seg-table th:first-child { text-align: left; }
+  .seg-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule-soft); text-align: right; }
+  .seg-table td:first-child { text-align: left; }
+  .seg-table td.calc { font-family: var(--serif); font-weight: 600; }
+  .seg-table input {
+    width: 90px; text-align: right; font-family: var(--serif); font-size: 14px;
+    border: none; border-bottom: 1px dashed var(--accent); background: transparent; color: var(--accent);
+    padding: 2px 2px 4px; outline: none;
+  }
+  .seg-table input.name-input { width: 140px; text-align: left; color: var(--ink); border-bottom: 1px dashed var(--rule); }
+  .seg-remove { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; }
+  .seg-remove:hover { color: var(--accent); }
+  .add-seg-btn {
+    font-family: var(--sans); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em;
+    background: none; border: 1px solid var(--rule); color: var(--ink-soft); padding: 6px 14px;
+    border-radius: 2px; cursor: pointer; margin: 10px 0 24px;
+  }
+  .add-seg-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .assump-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); }
+  .assump-row label { font-family: var(--sans); font-size: 12.5px; color: var(--ink-soft); }
+  .assump-row input {
+    width: 90px; text-align: right; font-family: var(--serif); font-size: 15px; font-weight: 600;
+    border: none; border-bottom: 1px dashed var(--accent); background: transparent; color: var(--accent);
+    padding: 2px 2px 4px; outline: none;
+  }
+
+  .verdict-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 4px; }
+  .assump-row .val.calc { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--ink); }
+
+  .verdict-row .vl { font-family: var(--sans); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink); }
+  .verdict-row .vv { font-family: var(--serif); font-size: 24px; font-weight: 600; color: var(--ink); }
+  .verdict-sub { font-family: var(--sans); font-size: 12px; color: var(--ink-soft); text-align: right; margin: 0 0 8px; }
+    .gen-form { flex-direction: column; align-items: stretch; }
+    .gen-form input#apiKey { width: 100%; }
+    .gen-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .gen-header .price-block { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="wrap">
+    <a href="index.html" class="logo">Cherry St Capital</a>
+    <div class="links">
+      <a href="index.html">Home</a>
+      <a href="coverage.html">Coverage</a>
+      <a href="generate.html" class="active">Generate</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="page-header">
+    <p class="eyebrow">Research generator</p>
+    <h2>Pull live fundamentals</h2>
+  </div>
+
+  <div class="gen-intro">
+    <p class="lede">Enter any ticker and your own free Twelvedata API key to pull a live valuation snapshot, priced and read the way we read it internally. Nothing you enter here is sent anywhere but Twelvedata, and it's never saved.</p>
+  </div>
+
+  <div class="gen-panel">
+    <div class="entry-slip">
+      <p class="slip-label">Pull a name</p>
+      <form class="gen-form" id="genForm">
+        <div class="field">
+          <label for="ticker">Ticker</label>
+          <input id="ticker" type="text" placeholder="AAPL" autocomplete="off" required>
+        </div>
+        <div class="field grow">
+          <label for="apiKey">Twelvedata API key</label>
+          <input id="apiKey" type="password" placeholder="Paste your key" autocomplete="off" required>
+        </div>
+        <button id="loadBtn" type="submit">Load</button>
+      </form>
+    </div>
+    <p class="key-hint">Don't have a key? <a href="https://twelvedata.com" target="_blank" rel="noopener">Get a free one at twelvedata.com</a> — takes about a minute, no card required.</p>
+
+    <div class="gen-error" id="genError"></div>
+
+    <div class="gen-result" id="genResult">
+      <div class="note-top">
+        <span class="tag">Live pull</span>
+        <span class="ts" id="rTs">—</span>
+      </div>
+
+      <div class="gen-header">
+        <div class="id-block">
+          <span class="name" id="rName">—</span>
+          <span class="sub" id="rSub">—</span>
+        </div>
+        <div class="price-block">
+          <span class="price" id="rPrice">—</span>
+          <span class="valuation-stamp" id="rStamp">—</span>
+        </div>
+      </div>
+
+      <table class="ledger">
+        <tr><td class="lbl">P/E (TTM)</td><td class="val" id="mPe">—</td></tr>
+        <tr><td class="lbl">Forward P/E</td><td class="val" id="mFpe">—</td></tr>
+        <tr><td class="lbl">PEG ratio</td><td class="val" id="mPeg">—</td></tr>
+        <tr><td class="lbl">P/S (TTM)</td><td class="val" id="mPs">—</td></tr>
+        <tr><td class="lbl">P/B</td><td class="val" id="mPb">—</td></tr>
+        <tr><td class="lbl">EV/EBITDA</td><td class="val" id="mEv">—</td></tr>
+        <tr><td class="lbl">EPS (TTM)</td><td class="val" id="mEps">—</td></tr>
+        <tr><td class="lbl">Beta</td><td class="val" id="mBeta">—</td></tr>
+        <tr><td class="lbl">52-week range</td><td class="val" id="m52w">—</td></tr>
+      </table>
+    </div>
+
+    <div class="model-panel" id="modelPanel">
+      <div class="entry-slip">
+        <p class="slip-label">Build a price target — multiple approach</p>
+
+        <table class="seg-table" id="segTable">
+          <thead>
+            <tr><th>Segment</th><th>Revenue ($mm)</th><th>Margin (%)</th><th>Op income ($mm)</th><th></th></tr>
+          </thead>
+          <tbody id="segBody"></tbody>
+        </table>
+        <button class="add-seg-btn" id="addSegBtn" type="button">+ Add segment</button>
+
+        <div class="assump-row"><label>Total revenue ($mm)</label><span class="val calc" id="calcTotRev">—</span></div>
+        <div class="assump-row"><label>Consolidated margin</label><span class="val calc" id="calcConsMar">—</span></div>
+        <div class="assump-row"><label>Tax rate (%)</label><input id="inTax" type="number" value="21" step="0.5"></div>
+        <div class="assump-row"><label>Net income ($mm)</label><span class="val calc" id="calcNi">—</span></div>
+        <div class="assump-row"><label>Shares outstanding (mm)</label><input id="inShares" type="number" value="1000" step="1"></div>
+        <div class="assump-row"><label>EPS ($)</label><span class="val calc" id="calcEps">—</span></div>
+        <div class="assump-row"><label>Target P/E (x)</label><input id="inPe" type="number" value="22" step="0.5"></div>
+
+        <div class="verdict-row">
+          <span class="vl">Price target</span>
+          <span class="vv" id="calcPrice">—</span>
+        </div>
+        <p class="verdict-sub" id="calcUpside">—</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">Cherry St Capital — for informational purposes only, not investment advice.</div>
+</footer>
+
+<script>
+function fmt(v, opts) {
+  if (v === null || v === undefined || v === '') return 'N/A';
+  const n = Number(v);
+  if (isNaN(n)) return 'N/A';
+  if (opts === 'x') return n.toFixed(2) + 'x';
+  if (opts === '$') return '$' + n.toFixed(2);
+  return n.toFixed(2);
+}
+
+function flagClass(metric, v) {
+  const n = Number(v);
+  if (v === null || v === undefined || v === '' || isNaN(n)) return '';
+  if (metric === 'pe') return n < 15 ? 'flag-cheap' : n <= 25 ? 'flag-fair' : 'flag-rich';
+  if (metric === 'peg') return n < 1 ? 'flag-cheap' : n <= 2 ? 'flag-fair' : 'flag-rich';
+  return '';
+}
+
+function stampFor(pe) {
+  const n = Number(pe);
+  if (pe === null || pe === undefined || pe === '' || isNaN(n)) {
+    return { cls: '', text: 'N/A' };
+  }
+  if (n < 15) return { cls: 'stamp-cheap', text: 'Cheap on P/E' };
+  if (n <= 25) return { cls: 'stamp-fair', text: 'Fair on P/E' };
+  return { cls: 'stamp-rich', text: 'Rich on P/E' };
+}
+
+let segCount = 0;
+let livePrice = null;
+
+function addSegRow(name, revenue, margin) {
+  segCount++;
+  const id = segCount;
+  const tr = document.createElement('tr');
+  tr.dataset.segId = id;
+  tr.innerHTML = `
+    <td><input class="name-input" type="text" value="${name}"></td>
+    <td><input type="number" value="${revenue}" step="1" oninput="calcModel()"></td>
+    <td><input type="number" value="${margin}" step="0.5" oninput="calcModel()"></td>
+    <td class="calc" id="segOi${id}">—</td>
+    <td><button class="seg-remove" type="button" onclick="removeSegRow(${id})" aria-label="Remove segment">×</button></td>
+  `;
+  document.getElementById('segBody').appendChild(tr);
+}
+
+function removeSegRow(id) {
+  const row = document.querySelector(`tr[data-seg-id="${id}"]`);
+  if (row) row.remove();
+  calcModel();
+}
+
+document.getElementById('addSegBtn').addEventListener('click', function() {
+  addSegRow('New segment', 100, 20);
+  calcModel();
+});
+
+function calcModel() {
+  const rows = document.querySelectorAll('#segBody tr');
+  let totRev = 0, totOi = 0;
+  rows.forEach(row => {
+    const id = row.dataset.segId;
+    const inputs = row.querySelectorAll('input[type="number"]');
+    const rev = Number(inputs[0].value) || 0;
+    const mar = Number(inputs[1].value) || 0;
+    const oi = rev * mar / 100;
+    document.getElementById('segOi' + id).textContent = '$' + oi.toLocaleString(undefined, {maximumFractionDigits: 0});
+    totRev += rev;
+    totOi += oi;
+  });
+
+  const consMar = totRev > 0 ? (totOi / totRev * 100) : 0;
+  const tax = Number(document.getElementById('inTax').value) || 0;
+  const ni = totOi * (1 - tax / 100);
+  const shares = Number(document.getElementById('inShares').value) || 1;
+  const eps = ni / shares;
+  const pe = Number(document.getElementById('inPe').value) || 0;
+  const price = eps * pe;
+
+  document.getElementById('calcTotRev').textContent = '$' + totRev.toLocaleString(undefined, {maximumFractionDigits: 0});
+  document.getElementById('calcConsMar').textContent = consMar.toFixed(1) + '%';
+  document.getElementById('calcNi').textContent = '$' + ni.toLocaleString(undefined, {maximumFractionDigits: 0});
+  document.getElementById('calcEps').textContent = '$' + eps.toFixed(2);
+  document.getElementById('calcPrice').textContent = '$' + price.toFixed(2);
+
+  const upsideEl = document.getElementById('calcUpside');
+  if (livePrice) {
+    const upside = (price / livePrice - 1) * 100;
+    const dir = upside >= 0 ? 'upside' : 'downside';
+    upsideEl.textContent = `${Math.abs(upside).toFixed(1)}% ${dir} vs. current price of $${livePrice.toFixed(2)}`;
+    upsideEl.className = 'verdict-sub ' + (upside >= 0 ? 'flag-cheap' : 'flag-rich');
+  } else {
+    upsideEl.textContent = 'Load a ticker above to compare against the current price.';
+    upsideEl.className = 'verdict-sub';
+  }
+}
+
+['inTax', 'inShares', 'inPe'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calcModel);
+});
+
+document.getElementById('genForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const ticker = document.getElementById('ticker').value.trim().toUpperCase();
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const btn = document.getElementById('loadBtn');
+  const errBox = document.getElementById('genError');
+  const result = document.getElementById('genResult');
+
+  errBox.style.display = 'none';
+  result.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Loading…';
+
+  try {
+    const [quoteRes, statsRes] = await Promise.all([
+      fetch(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(apiKey)}`),
+      fetch(`https://api.twelvedata.com/statistics?symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(apiKey)}`)
+    ]);
+    const quote = await quoteRes.json();
+    const statsData = await statsRes.json();
+
+    if (quote.status === 'error') throw new Error(quote.message || 'Could not load quote data.');
+
+    const stats = statsData.statistics || {};
+    const vm = stats.valuations_metrics || {};
+    const fin = stats.financials || {};
+    const sps = stats.stock_price_summary || {};
+    const inc = fin.income_statement || {};
+
+    document.getElementById('rName').textContent = quote.name || ticker;
+    document.getElementById('rSub').textContent = `${ticker} · ${quote.exchange || ''} · ${quote.currency || ''}`;
+    document.getElementById('rPrice').textContent = fmt(quote.close, '$');
+    document.getElementById('rTs').textContent = `As of ${quote.datetime || 'latest close'}`;
+
+    const stamp = stampFor(vm.trailing_pe);
+    const stampEl = document.getElementById('rStamp');
+    stampEl.textContent = stamp.text;
+    stampEl.className = 'valuation-stamp ' + stamp.cls;
+
+    const mPe = document.getElementById('mPe');
+    mPe.textContent = fmt(vm.trailing_pe, 'x');
+    mPe.className = 'val ' + flagClass('pe', vm.trailing_pe);
+
+    document.getElementById('mFpe').textContent = fmt(vm.forward_pe, 'x');
+
+    const mPeg = document.getElementById('mPeg');
+    mPeg.textContent = fmt(vm.peg_ratio);
+    mPeg.className = 'val ' + flagClass('peg', vm.peg_ratio);
+
+    document.getElementById('mPs').textContent = fmt(vm.price_to_sales_ttm, 'x');
+    document.getElementById('mPb').textContent = fmt(vm.price_to_book_mrq, 'x');
+    document.getElementById('mEv').textContent = fmt(vm.enterprise_to_ebitda, 'x');
+    document.getElementById('mEps').textContent = fmt(inc.diluted_eps_ttm, '$');
+    document.getElementById('mBeta').textContent = fmt(sps.beta);
+
+    const lo = sps.fifty_two_week_low, hi = sps.fifty_two_week_high;
+    document.getElementById('m52w').textContent = (lo && hi) ? `$${Number(lo).toFixed(2)} – $${Number(hi).toFixed(2)}` : 'N/A';
+
+    result.style.display = 'block';
+
+    livePrice = Number(quote.close) || null;
+    document.getElementById('segBody').innerHTML = '';
+    segCount = 0;
+    addSegRow('Segment A', 1000, 25);
+    addSegRow('Segment B', 500, 15);
+    const defaultShares = quote.market_capitalization && quote.close
+      ? Math.round(Number(quote.market_capitalization) / Number(quote.close))
+      : 1000;
+    document.getElementById('inShares').value = defaultShares;
+    if (vm.forward_pe) document.getElementById('inPe').value = Number(vm.forward_pe).toFixed(1);
+    document.getElementById('modelPanel').style.display = 'block';
+    calcModel();
+  } catch (err) {
+    errBox.textContent = err.message || 'Something went wrong loading that ticker. Check the symbol and your API key, then try again.';
+    errBox.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Load';
+  }
+});
+</script>
+
+</body>
+</html>
